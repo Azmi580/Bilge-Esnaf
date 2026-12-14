@@ -174,6 +174,9 @@ class ThroughputCallback:
     def __init__(self, tokens_per_step: float, total_steps: int, gpu: str):
         self.tps, self.total, self.gpu = tokens_per_step, total_steps, gpu
         self.t0, self.reported = None, False
+        # Kısa denemede (ör. 12 adım) de ölçüm çıksın: başlangıç ve bitiş adımını koşu boyuna göre seç
+        self.start = 2 if total_steps < 30 else 5
+        self.end = min(25, total_steps)
 
     def __call__(self):
         from transformers import TrainerCallback
@@ -182,12 +185,12 @@ class ThroughputCallback:
 
         class _CB(TrainerCallback):
             def on_step_begin(self, args, state, control, **kw):
-                if state.global_step == 5:
+                if state.global_step == outer.start:
                     outer.t0 = time.time()
 
             def on_step_end(self, args, state, control, **kw):
-                if outer.t0 and not outer.reported and state.global_step == 25:
-                    sec_per_step = (time.time() - outer.t0) / 20
+                if outer.t0 and not outer.reported and state.global_step == outer.end:
+                    sec_per_step = (time.time() - outer.t0) / max(1, outer.end - outer.start)
                     hours = sec_per_step * outer.total / 3600
                     rate = cu_rate(outer.gpu)
                     msg = (f"[ölçüm] {outer.tps / sec_per_step:,.0f} token/sn, adım başına {sec_per_step:.1f} sn, "
@@ -262,6 +265,9 @@ def run(cfg: TrainConfig):
                       callbacks=[ThroughputCallback(tokens_per_step, total_steps, gpu_name())()])
     # Colab bağlantısı koparsa: aynı out klasörüyle yeniden çalıştırınca son checkpoint'ten devam eder
     resume = bool(glob.glob(os.path.join(cfg.out, "checkpoint-*")))
+    if resume:
+        print(f"[bilgi] {cfg.out} içinde checkpoint var, kaldığı yerden devam ediliyor. "
+              "Sıfırdan başlamak için --out ile yeni bir klasör ver.", flush=True)
     t0 = time.time()
     trainer.train(resume_from_checkpoint=resume or None)
     hours = (time.time() - t0) / 3600
