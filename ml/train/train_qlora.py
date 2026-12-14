@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import glob
+import inspect
 import json
 import math
 import os
@@ -239,7 +240,7 @@ def run(cfg: TrainConfig):
 
     eff_batch = cfg.per_device_batch * cfg.grad_accum
     total_steps = math.ceil(len(train) / eff_batch * cfg.epochs)
-    args = TrainingArguments(
+    arg_kwargs = dict(
         output_dir=cfg.out, num_train_epochs=cfg.epochs, per_device_train_batch_size=cfg.per_device_batch,
         per_device_eval_batch_size=cfg.per_device_batch, gradient_accumulation_steps=cfg.grad_accum,
         learning_rate=cfg.lr, lr_scheduler_type="cosine", warmup_steps=max(1, int(total_steps * cfg.warmup_frac)),
@@ -248,6 +249,13 @@ def run(cfg: TrainConfig):
         gradient_checkpointing_kwargs={"use_reentrant": False}, optim="paged_adamw_8bit",
         group_by_length=True, report_to="none", seed=cfg.seed, dataloader_num_workers=2,
     )
+    # transformers sürümleri arasında bazı ayarlar kalkıyor (ör. v5'te group_by_length):
+    # bu sürümün tanımadıklarını atlayıp ekrana yaz, eğitim yine de başlasın.
+    known = set(inspect.signature(TrainingArguments.__init__).parameters)
+    dropped = sorted(k for k in arg_kwargs if k not in known)
+    if dropped:
+        print(f"[uyarı] Bu transformers sürümünde olmayan ayarlar atlandı: {', '.join(dropped)}")
+    args = TrainingArguments(**{k: v for k, v in arg_kwargs.items() if k in known})
     tokens_per_step = stats["tokens_total"] / len(enc) * eff_batch
     trainer = Trainer(model=model, args=args, train_dataset=ListDataset(train), eval_dataset=ListDataset(evals),
                       data_collator=make_collator(tok.pad_token_id),
