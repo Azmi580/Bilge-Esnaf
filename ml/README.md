@@ -20,9 +20,9 @@ gördüğü ile canlıda gördüğü metin birebir aynıdır.
    (Hesap açmak ve lisansı kabul etmek senin adımın.)
 2. **Token:** HF > Settings > Access Tokens'tan `read` token oluştur; Colab'da 🔑 Secrets
    paneline `HF_TOKEN` adıyla ekle.
-3. **Drive:** Bu `esnaf-asistani` klasörünü Drive'da `MyDrive/bilge-esnaf/esnaf-asistani`
-   yoluna yükle. Çıktılar `MyDrive/bilge-esnaf/runs/` altına yazılır.
-4. Notebook'u Colab'da aç, çalışma zamanı **L4** (ya da A100) seç, hücreleri sırayla çalıştır.
+3. **Drive:** Drive'da `Bilge-Esnaf` adlı bir klasör aç (boş olabilir). Notebook projeyi
+   GitHub'dan oraya kendisi indirir; çıktılar `MyDrive/Bilge-Esnaf/runs/` altına yazılır.
+4. Colab'da File > Open notebook > GitHub sekmesinden `Azmi580/Bilge-Esnaf` reposundaki notebook'u aç, çalışma zamanı **L4** (ya da A100) seç, hücreleri sırayla çalıştır.
 
 ## Compute unit (CU) tahmini
 
