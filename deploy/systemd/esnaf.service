@@ -1,0 +1,21 @@
+# Açılışta compose yığınını başlatır. Kurulum:
+#   sudo cp deploy/systemd/esnaf.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now esnaf
+# PROFILE: cpu ya da gpu. Depo yolu: /opt/esnaf-asistani (değiştirin).
+[Unit]
+Description=esnaf-asistani (docker compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PROFILE=gpu
+WorkingDirectory=/opt/esnaf-asistani
+ExecStart=/usr/bin/docker compose -f deploy/docker-compose.yml --env-file .env --profile ${PROFILE} up -d --remove-orphans
+ExecStop=/usr/bin/docker compose -f deploy/docker-compose.yml --env-file .env --profile ${PROFILE} down
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+# KVKK saklama süresi temizliği (docs/kvkk.md). esnaf-purge.timer tarafından tetiklenir.
+[Unit]
+Description=esnaf-asistani saklama süresi temizliği
+Requires=esnaf.service
+After=esnaf.service
+
+[Service]
+Type=oneshot
+Environment=PROFILE=gpu
+WorkingDirectory=/opt/esnaf-asistani
+ExecStart=/usr/bin/docker compose -f deploy/docker-compose.yml --env-file .env --profile ${PROFILE} run --rm api esnaf purge --message-days 180 --queue-days 7

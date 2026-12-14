@@ -1,0 +1,23 @@
+{
+ "tenant_id": "eval-fixture",
+ "name": "Usta Berber Moda",
+ "kind": "berber",
+ "address": "Caferağa Mah. Moda Cad. No: 12, Kadıköy/İstanbul",
+ "directions": "Kadıköy iskelesinden Moda yönüne 10 dakika yürüme; Moda Parkı'na 2 dakika.",
+ "parking": "Dükkan önünde park yeri yok; yakındaki ücretli otoparkı kullanabilirsiniz.",
+ "hours": [{"open": "09:00", "close": "20:00"}, {"open": "09:00", "close": "20:00"}, {"open": "09:00", "close": "20:00"},
+           {"open": "09:00", "close": "20:00"}, {"open": "09:00", "close": "20:00"}, {"open": "09:00", "close": "21:00"}, null],
+ "services": [
+  {"id": "sac_kesimi", "name": "Saç Kesimi", "duration_min": 30, "price_try": "350"},
+  {"id": "sakal_tirasi", "name": "Sakal Tıraşı", "duration_min": 30, "price_try": "200"},
+  {"id": "sac_sakal", "name": "Saç ve Sakal", "duration_min": 60, "price_try": "500"},
+  {"id": "cocuk_sac_kesimi", "name": "Çocuk Saç Kesimi", "duration_min": 30, "price_try": "250"},
+  {"id": "cilt_bakimi", "name": "Cilt Bakımı", "duration_min": 30, "price_try": "300"},
+  {"id": "damat_tirasi", "name": "Damat Tıraşı", "duration_min": 120, "price_try": "2500"}
+ ],
+ "payment": "Nakit, kredi kartı ve havale/EFT kabul edilir. Taksit yoktur.",
+ "policy": "Randevuya 10 dakikadan fazla geç kalınırsa sıradaki müşteri alınır. İptal için en az 2 saat önce haber veriniz.",
+ "campaign": "Salı günleri öğrencilere saç kesiminde ücretsiz yıkama.",
+ "extra": "Çay ve kahve ikramımızdır. Dükkanda tek usta çalışmaktadır.",
+ "slot_minutes": 30
+}

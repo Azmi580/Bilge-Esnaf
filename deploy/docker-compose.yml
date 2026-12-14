@@ -1,0 +1,115 @@
+# Profiller:
+#   cpu : postgres + api + worker (FakeLLM)        -> make up
+#   gpu : postgres + api + worker-gpu + vllm        -> make up-gpu  (Ubuntu 22.04, NVIDIA sürücü 550+, nvidia-container-toolkit)
+# Değişkenler depo kökündeki .env dosyasından gelir (make hedefleri --env-file .env verir).
+name: esnaf
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    args:
+      EXTRAS: ${APP_EXTRAS:-}
+  image: esnaf-asistani:${APP_TAG:-dev}
+  env_file: ../.env
+  environment: &app-env
+    # Konteyner içinden veritabanı adresi (.env'deki localhost adresini ezer)
+    ESNAF_DATABASE_URL: postgresql+psycopg://esnaf_app:${ESNAF_APP_DB_PASSWORD:?ESNAF_APP_DB_PASSWORD gerekli}@postgres:5432/esnaf
+    ESNAF_MIGRATION_DATABASE_URL: postgresql+psycopg://esnaf_owner:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}@postgres:5432/esnaf
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16
+    profiles: [cpu, gpu]
+    environment:
+      POSTGRES_USER: esnaf_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      POSTGRES_DB: esnaf
+      TZ: Europe/Istanbul
+    ports:
+      - "127.0.0.1:5432:5432"   # sadece yerel erişim
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U esnaf_owner -d esnaf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *app
+    profiles: [cpu, gpu]
+    ports:
+      - "127.0.0.1:8080:8080"   # dışarıya ters vekil (Caddy/Nginx + TLS) ile açın
+
+  worker:
+    <<: *app
+    profiles: [cpu]
+    command: ["python", "-m", "esnaf.entrypoints.worker"]
+    environment:
+      <<: *app-env
+      ESNAF_LLM_BACKEND: fake
+
+  worker-gpu:
+    <<: *app
+    profiles: [gpu]
+    command: ["python", "-m", "esnaf.entrypoints.worker"]
+    environment:
+      <<: *app-env
+      ESNAF_LLM_BACKEND: openai
+      ESNAF_LLM_BASE_URL: http://vllm:8000/v1
+    depends_on:
+      postgres:
+        condition: service_healthy
+      vllm:
+        condition: service_healthy
+
+  vllm:
+    # DOĞRULANMADI: Bilge-9B-base transformers>=5 istiyor; v0.10.2 gibi eski imajlar modeli
+    # yükleyemeyebilir. İlk kurulumda güncel bir sürümle deneyin, çalışan etiketi .env'de
+    # VLLM_IMAGE ile SABİTLEYİN. Yeni sürümlerde guided_json yerine structured_outputs
+    # kullanılır (ESNAF_LLM_GUIDED_MODE). ADR 0005, ml/serve/README.md.
+    image: ${VLLM_IMAGE:-vllm/vllm-openai:latest}
+    profiles: [gpu]
+    ipc: host
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}   # Bilge-9B-base erişim onaylı (gated) bir modeldir
+    volumes:
+      - ${MODELS_DIR:-../models}:/models:ro
+      - hf-cache:/root/.cache/huggingface
+    command:
+      - --model=${VLLM_BASE_MODEL:-/models/Bilge-9B-base}
+      - --served-model-name=bilge-9b-base
+      - --enable-lora
+      - --lora-modules=esnaf=${VLLM_LORA_PATH:-/models/lora/esnaf}
+      - --max-lora-rank=${VLLM_MAX_LORA_RANK:-64}
+      - --max-model-len=${VLLM_MAX_MODEL_LEN:-8192}
+      - --gpu-memory-utilization=${VLLM_GPU_MEM:-0.90}
+      - --dtype=bfloat16
+      - --host=0.0.0.0
+      - --port=8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 60
+      start_period: 120s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  hf-cache:
