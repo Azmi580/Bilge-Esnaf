@@ -34,7 +34,10 @@ Daha küçük kart için birleştirilmiş modeli AWQ/GPTQ ile 4 bit'e çevirmek 
 Uygulama `/v1/completions` ucuna ham ChatML metni gönderir (taban modelin sohbet şablonu
 yok). Çıktıyı JSON şemasına zorlamak için:
 - eski vLLM: `guided_json` → `ESNAF_LLM_GUIDED_MODE=guided_json`
-- yeni vLLM: `structured_outputs` → `ESNAF_LLM_GUIDED_MODE=structured_outputs`
+- yeni vLLM: `structured_outputs` → `ESNAF_LLM_GUIDED_MODE=structured_outputs` (varsayılan)
+
+vLLM 0.35'te `guided_json` kaldırıldı ve **sessizce yok sayılıyor** (çıktı zorlanmaz). Colab demosu
+(`ml/notebooks/esnaf_demo_colab.ipynb`) hangi alanın gerçekten çalıştığını açılışta sınar.
 
 ## Ölçüm
 ```bash

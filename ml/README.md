@@ -10,6 +10,7 @@ gördüğü ile canlıda gördüğü metin birebir aynıdır.
 | `data/mix.py` | Karışımın ~%15'ini genel Türkçe soru-cevap (Aya) yapar |
 | `train/train_qlora.py` | QLoRA eğitimi (4 bit taban + LoRA adaptörleri), kaldığı yerden devam, CU ölçümü |
 | `notebooks/bilge_esnaf_qlora.ipynb` | Colab'da baştan sona: veri → önce ölçüm → eğitim → sonra ölçüm → sohbet |
+| `notebooks/esnaf_demo_colab.ipynb` | Colab'da demo: adaptörü birleştir → vLLM (JSON zorlamalı) → uygulama ile metin sohbeti, araç adımları ve randevular görünür |
 | `export/merge_lora.py` | Adaptörü taban modele birleştirir (vLLM için) |
 | `serve/README.md` | Ubuntu 22.04 + vLLM ile sunma |
 

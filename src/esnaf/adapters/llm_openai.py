@@ -29,7 +29,7 @@ class OpenAICompatibleLLM:
         max_tokens: int = 512,
         temperature: float = 0.2,
         timeout_s: float = 60.0,
-        guided_mode: GuidedMode = "guided_json",
+        guided_mode: GuidedMode = "structured_outputs",
         retries: int = 2,
         client: httpx.Client | None = None,
     ) -> None:
@@ -49,11 +49,13 @@ class OpenAICompatibleLLM:
             "max_tokens": self.max_tokens,
             "temperature": self.temperature,
             "stop": [IM_END],
+            # <|im_end|> özel token olarak eklendiyse vLLM onu metinden siler ve "stop" hiç eşleşmez.
+            "skip_special_tokens": False,
         }
         # vLLM ek parametreleri (OpenAI'de "extra_body" olarak geçer).
         if self.guided_mode == "guided_json":
             body["guided_json"] = self.schema
-        elif self.guided_mode == "structured_outputs":  # yeni vLLM sürümleri
+        elif self.guided_mode == "structured_outputs":  # vLLM >= 0.12 (guided_json artık sessizce yok sayılıyor)
             body["structured_outputs"] = {"json": self.schema}
         return body
 

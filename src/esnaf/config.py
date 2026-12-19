@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     llm_base_url: str = "http://localhost:8000/v1"
     llm_model: str = "esnaf"  # vLLM --lora-modules adı ya da birleştirilmiş model adı
     llm_api_key: SecretStr | None = None
-    llm_guided_mode: Literal["guided_json", "structured_outputs", "none"] = "guided_json"
+    llm_guided_mode: Literal["guided_json", "structured_outputs", "none"] = "structured_outputs"
     llm_max_tokens: int = 512
     llm_temperature: float = 0.2
     llm_timeout_s: float = 60.0
